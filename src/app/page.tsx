@@ -141,6 +141,8 @@ export default function Home() {
   const [erro, setErro] = useState("");
   const [temaNome, setTemaNome] = useState("Verde");
   const [configAberta, setConfigAberta] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [catFiltro, setCatFiltro] = useState("");
   const tema = TEMAS.find((t) => t.nome === temaNome) ?? TEMAS[0];
 
   // Carrega dados: nuvem (Supabase) ou navegador (demo)
@@ -208,6 +210,11 @@ export default function Home() {
   );
   const entrou = doMes.filter((l) => l.tipo === "entrada").reduce((s, l) => s + l.valor, 0);
   const saiu = doMes.filter((l) => l.tipo === "saida").reduce((s, l) => s + l.valor, 0);
+  const filtrados = doMes.filter((l) =>
+    (!catFiltro || l.categoria === catFiltro) &&
+    (!busca || (l.descricao + " " + l.categoria + " " + l.quem).toLowerCase().includes(busca.toLowerCase()))
+  );
+  const totalFiltrado = filtrados.reduce((s, l) => s + (l.tipo === "entrada" ? l.valor : -l.valor), 0);
   const saldoTotal = lancamentos.reduce((s, l) => s + (l.tipo === "entrada" ? l.valor : -l.valor), 0);
 
   const porCategoria = useMemo(() => {
@@ -313,10 +320,13 @@ export default function Home() {
               ))}
             </svg>
             <ul className="text-sm space-y-1.5">
-              {porCategoria.slice(0, 6).map(([nome, v]) => (
+              {porCategoria.map(([nome, v]) => (
                 <li key={nome}>
-                  <span style={{ color: catInfo(nome).cor }}>●</span>{" "}
-                  {catInfo(nome).icone} {nome} <b>{brl(v)}</b>
+                  <button onClick={() => setCatFiltro(catFiltro === nome ? "" : nome)}
+                    className={catFiltro === nome ? "underline font-semibold" : ""}>
+                    <span style={{ color: catInfo(nome).cor }}>●</span>{" "}
+                    {catInfo(nome).icone} {nome} <b>{brl(v)}</b>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -342,9 +352,17 @@ export default function Home() {
 
       <section className="bg-white rounded-2xl shadow-sm p-4">
         <h2 className="font-semibold mb-2">Lançamentos do mês</h2>
-        {doMes.length === 0 && <p className="text-sm text-gray-500">Nada por aqui ainda. Toca no + e lança o primeiro.</p>}
+        <input className="w-full border rounded-xl px-4 py-2.5 mb-3" placeholder="Buscar lançamento..."
+          value={busca} onChange={(e) => setBusca(e.target.value)} />
+        {(busca || catFiltro) && (
+          <p className="text-sm text-gray-600 mb-2">
+            {filtrados.length} lançamento(s){catFiltro ? ` em ${catFiltro}` : ""} · total <b>{brl(totalFiltrado)}</b>{" "}
+            <button className="underline" onClick={() => { setBusca(""); setCatFiltro(""); }}>limpar</button>
+          </p>
+        )}
+        {filtrados.length === 0 && <p className="text-sm text-gray-500">Nada por aqui ainda. Toca no + e lança o primeiro.</p>}
         <ul className="divide-y">
-          {doMes.map((l) => (
+          {filtrados.map((l) => (
             <li key={l.id} className="py-2.5 flex items-center gap-3">
               <span className="text-xl">{catInfo(l.categoria).icone}</span>
               <div className="flex-1 min-w-0">
