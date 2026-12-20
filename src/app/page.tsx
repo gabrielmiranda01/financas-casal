@@ -109,6 +109,23 @@ function seedDemo(): Lancamento[] {
   ];
 }
 
+
+async function buscarTodos() {
+  if (!supabase) return [];
+  const todos: Lancamento[] = [];
+  for (let ini = 0; ; ini += 1000) {
+    const { data: rows } = await supabase
+      .from("lancamentos")
+      .select("*")
+      .order("data", { ascending: false })
+      .range(ini, ini + 999);
+    if (!rows || rows.length === 0) break;
+    todos.push(...(rows as Lancamento[]));
+    if (rows.length < 1000) break;
+  }
+  return todos;
+}
+
 export default function Home() {
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [quem, setQuem] = useState<Quem>("Gabriel");
@@ -147,11 +164,7 @@ export default function Home() {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return;
       setLogado(true);
-      const { data: rows } = await supabase
-        .from("lancamentos")
-        .select("*")
-        .order("data", { ascending: false }).range(0, 9999);
-      if (rows) setLancamentos(rows as Lancamento[]);
+      setLancamentos(await buscarTodos());
     });
   }, []);
 
@@ -166,8 +179,7 @@ export default function Home() {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
     if (error) { setErro("E-mail ou senha incorretos."); return; }
     setLogado(true);
-    const { data: rows } = await supabase.from("lancamentos").select("*").order("data", { ascending: false }).range(0, 9999);
-    if (rows) setLancamentos(rows as Lancamento[]);
+    setLancamentos(await buscarTodos());
   }
 
   async function salvar() {
