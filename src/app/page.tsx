@@ -150,7 +150,7 @@ export default function Home() {
       const { data: rows } = await supabase
         .from("lancamentos")
         .select("*")
-        .order("data", { ascending: false });
+        .order("data", { ascending: false }).range(0, 9999);
       if (rows) setLancamentos(rows as Lancamento[]);
     });
   }, []);
@@ -166,7 +166,7 @@ export default function Home() {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
     if (error) { setErro("E-mail ou senha incorretos."); return; }
     setLogado(true);
-    const { data: rows } = await supabase.from("lancamentos").select("*").order("data", { ascending: false });
+    const { data: rows } = await supabase.from("lancamentos").select("*").order("data", { ascending: false }).range(0, 9999);
     if (rows) setLancamentos(rows as Lancamento[]);
   }
 
